@@ -966,7 +966,7 @@ class V1Controller extends Controller
 
                 try {
                     $guzzle = new Guzzle(['base_uri' => $url]);
-                    $res = $guzzle->get("", ['save_to' => $tempfile]);
+                    $res = $guzzle->get("", ['sink' => $tempfile]);
                 }
                 catch (\Exception $e) {
                     return $this->getBadRequestAction($request, sprintf('Error "%s" downloading "%s"', $e->getMessage(), $url));
