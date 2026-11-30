@@ -97,6 +97,11 @@ class PullAssetsWorker implements WorkerInterface
                         'message_type'  => MessagePublisher::ASSETS_INGEST_TYPE,
                         'payload'       => [
                             'assets'    => array_map(function($asset) {
+                                // recent uploader returns assets as objects ({"id": "..."}), older ones as IRIs ("/assets/<id>")
+                                if (is_array($asset)) {
+                                    return $asset['id'] ?? str_replace('/assets/', '', $asset['@id'] ?? '');
+                                }
+
                                 return str_replace('/assets/', '', $asset);
                             }, $commit['assets']),
                             'publisher' => $commit['userId'],
@@ -148,18 +153,31 @@ class PullAssetsWorker implements WorkerInterface
         $baseUri = $this->getBaseUriFromPullmodeUri($config['pullmodeUri']);
 
         try {
-            $tokenBody = $uploaderClient->post($baseUri. '/oauth/v2/token', [
+            $response = $uploaderClient->post($baseUri. '/oauth/v2/token', [
                 'json' => [
                     'client_id'     => $config['clientId'],
                     'client_secret' => $config['clientSecret'],
                     'grant_type'    => 'client_credentials',
                     'scope'         => 'commit:list'
                 ]
-            ])->getBody()->getContents();
+            ]);
 
-            $tokenBody = json_decode($tokenBody,true);
+            $rawBody = $response->getBody()->getContents();
+            $tokenBody = json_decode($rawBody, true);
         } catch (\Exception $e) {
             $this->messagePublisher->pushLog("An error occurred when fetching endpoint Token : " . $e->getMessage());
+
+            return null;
+        }
+
+        // the client is created with http_errors = false, so an error response does not throw
+        if ($response->getStatusCode() !== 200 || empty($tokenBody['access_token'])) {
+            $this->messagePublisher->pushLog(sprintf(
+                "Unable to get an uploader token for target \"%s\" : status-code %d, response : %s",
+                $targetName,
+                $response->getStatusCode(),
+                mb_substr($rawBody, 0, 500)
+            ));
 
             return null;
         }
