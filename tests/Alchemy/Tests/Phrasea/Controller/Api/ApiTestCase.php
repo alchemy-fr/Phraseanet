@@ -82,6 +82,17 @@ abstract class ApiTestCase extends \PhraseanetWebTestCase
         $this->evaluateMetaNotFound($content);
     }
 
+    public function testRouteWithoutTrailingSlashRedirects()
+    {
+        $this->setToken($this->userAccessToken);
+        $client = $this->getClient();
+        $client->request('GET', '/api/v1/databoxes/list', $this->getParameters(), [], ['HTTP_ACCEPT' => $this->getAcceptMimeType()]);
+        $response = $client->getResponse();
+
+        $this->assertEquals(301, $response->getStatusCode());
+        $this->assertStringEndsWith('/api/v1/databoxes/list/', parse_url($response->headers->get('Location'), PHP_URL_PATH));
+    }
+
     public function testRouteMe()
     {
         $this->setToken($this->userAccessToken);
