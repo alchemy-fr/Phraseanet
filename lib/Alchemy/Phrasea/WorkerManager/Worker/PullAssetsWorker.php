@@ -83,9 +83,20 @@ class PullAssetsWorker implements WorkerInterface
                 return;
             }
 
-            $body = $res->getBody()->getContents();
-            $body = json_decode($body,true);
-            $commits = $body['hydra:member'];
+            $rawBody = $res->getBody()->getContents();
+            $body = json_decode($rawBody, true);
+
+            // API Platform 4 (recent uploader) returns "member", older versions "hydra:member"
+            $commits = $body['member'] ?? $body['hydra:member'] ?? null;
+            if (!is_array($commits)) {
+                $this->messagePublisher->pushLog(sprintf(
+                    "Unexpected commit list from the uploader for target \"%s\" : %s",
+                    $targetName,
+                    mb_substr($rawBody, 0, 500)
+                ));
+
+                continue;
+            }
 
             foreach ($commits as $commit) {
                 //  send only payload in ingest-queue if the commit is ack false and it is not being creating
