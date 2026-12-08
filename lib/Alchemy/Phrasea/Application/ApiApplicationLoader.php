@@ -84,7 +84,7 @@ class ApiApplicationLoader extends BaseApplicationLoader
         }, Application::EARLY_EVENT);
 
         $app->after(function(Request $request, Response $response) {
-            if ($request->getRequestFormat(Result::FORMAT_JSON) === Result::FORMAT_JSONP && !$response->isOk() && !$response->isServerError()) {
+            if ($request->getRequestFormat(Result::FORMAT_JSON) === Result::FORMAT_JSONP && !$response->isOk() && !$response->isServerError() && !$response->isRedirection()) {
                 $response->setStatusCode(200);
             }
 
