@@ -36,12 +36,15 @@ class SearchEngineController extends Controller
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var ElasticsearchOptions $data */
             $data = $form->getData();
-            // $q = $request->request->get('elasticsearch_settings');
             $facetNames = [];   // rebuild the data "_customValues/facets" list following the form order
             foreach($request->request->all('elasticsearch_settings') as $name=>$value) {
                 $matches = null;
                 if(preg_match('/^facets:(.+):limit$/', $name, $matches) === 1) {
                     $facetNames[] = $matches[1];
+                    // facets fields are unmapped (see ElasticsearchSettingsFormType): copy the value by hand
+                    if($form->has($name)) {
+                        $data->setAggregableFieldLimit($matches[1], (int) $form->get($name)->getData());
+                    }
                 }
             }
             $data->reorderAggregableFields($facetNames);

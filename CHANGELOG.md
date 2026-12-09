@@ -1,5 +1,49 @@
 # CHANGELOG
 
+## 4.2.1
+
+### Version Summary
+
+Maintenance release: front-end libraries upgrade and fixes for the uploader pull mode and the download of files by URL on PHP 8.5 / Guzzle 7.
+
+- **Front-end libraries upgrade**
+  - PHRAS-4163: jQuery 1.11.3 → **3.7.1**, jQuery UI 1.10.4 / 1.12.1 → **1.13.3**
+  - `jquery-migrate` 3.5 is bundled with jQuery (warnings muted), because jQuery Mobile 1.4.5 and third-party plugins still rely on APIs removed in jQuery 3.
+  - The production client, Admin and common scripts no longer use the APIs removed in jQuery 3 (`.success()` / `.error()` on jqXHR, `.size()`, `.load(fn)`, `.context`, `.selector`).
+
+- **Bug fixes**
+  - PHRAS-4199: uploader pull mode with a recent uploader (API Platform 4):
+    - commit list returned as `member` (instead of `hydra:member`)
+    - assets returned as objects (`{"id": ...}`) as well as IRIs (`/assets/<id>`)
+    - an error from the uploader token endpoint is now written to the worker log instead of crashing on a missing `access_token`
+  - Files downloaded by URL were empty (the `save_to` option was removed in Guzzle 7, replaced by `sink`), so record creation failed in exiftool. This affected the uploader pull and push modes (create record worker), Prod upload by URL and record upload by URL in API V1 and V3.
+  - PHRAS-4163: jQuery UI 1.12+ display issues
+    - the label of icon-only buttons was displayed (e.g. "Close" on the dialog close button)
+    - wrong offset on collapsed basket headers in the workzone
+
+### Update Instructions
+
+**Plugins and custom code**
+
+- Custom JavaScript (plugins, custom homepages, templates) runs with jQuery 3. `jquery-migrate` restores most of the removed APIs (jqXHR `.success()` / `.error()` / `.complete()`, `.size()`...) but they should be replaced by `.done()` / `.fail()` / `.always()`, `.length`... Test your custom code before upgrading.
+
+#### Phraseanet Upgrade
+
+- **Phraseanet Migration Patch**:
+  - No database migration in this release. Run the following command in the setup container with Docker if the environment variable `PHRASEANET_UPGRADE=1` is set, to set the version to 4.2.1:
+    ```
+    bin/setup system:upgrade
+    ```
+
+### Stack (Docker Compose and Helm)
+
+- **Docker images tag**: `PHRASEANET_DOCKER_TAG=4.2.1`. No other change in the stack.
+
+
+**Full Changelog**: https://github.com/alchemy-fr/Phraseanet/compare/4.2.0...4.2.1
+
+__
+
 ## 4.2.0
 
 ### Version Summary
