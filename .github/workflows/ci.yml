@@ -130,3 +130,65 @@ jobs:
         run: |
           docker compose exec -T phraseanet bin/console system:clear-cache
           docker compose exec -T phraseanet php -d memory_limit=-1 vendor/phpunit/phpunit/phpunit --group web
+
+  e2e:
+    name: 'e2e test (cypress)'
+    runs-on: ubuntu-latest
+    needs:
+      - build-phraseanet-setup
+      - build-phraseanet-nginx
+      - build-phraseanet-fpm
+      - build-phraseanet-worker
+      - build-phraseanet-db
+      - build-phraseanet-elasticsearch
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+      - name: Log into registry ${{ env.REGISTRY }}
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Get tag name
+        shell: bash
+        run: |
+          TAG="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          echo "PHRASEANET_DOCKER_TAG=${TAG//\//-}" >> $GITHUB_ENV
+          echo "PHRASEANET_DOCKER_REGISTRY=${{ env.REGISTRY }}" >> $GITHUB_ENV
+
+      - name: install
+        run: |
+          docker compose pull
+          docker compose up -d
+          # The setup container installs Phraseanet (admin account from .env), then exits
+          timeout 900 docker compose wait setup
+
+      - name: add test records
+        run: |
+          for file in test001.jpg cestlafete.jpg p4logo.jpg iphone_pic.jpg extractfile.jpg; do
+            docker compose exec -T --user app phraseanet bin/console records:add 1 "tests/files/$file" -y
+          done
+          docker compose exec -T --user app phraseanet bin/console searchengine:index -p
+          # Leaves the worker the time to build the sub-definitions
+          sleep 60
+
+      - name: cypress
+        run: |
+          docker compose -f docker-compose.cypress.yml build
+          docker compose -f docker-compose.cypress.yml run --rm cypress
+
+      - name: upload cypress screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots
+          path: tests/cypress/cypress/screenshots
+          if-no-files-found: ignore
+
+      - name: stack logs
+        if: failure()
+        run: docker compose logs --tail=300 setup phraseanet worker gateway
