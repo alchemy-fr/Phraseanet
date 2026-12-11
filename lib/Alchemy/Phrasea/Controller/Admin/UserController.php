@@ -508,7 +508,9 @@ class UserController extends Controller
         $registrationRepository = $this->app['repo.registrations'];
         $collections = $this->getAclForConnectedUser()->get_granted_base([\ACL::CANADMIN]);
         $authenticatedUserId = $authenticatedUser->getId();
-        foreach ($registrationRepository->getPendingRegistrations($collections) as $registration) {
+        // No administrable collection: no registration to display (an empty list would return all of them)
+        $pendingRegistrations = empty($collections) ? [] : $registrationRepository->getPendingRegistrations($collections);
+        foreach ($pendingRegistrations as $registration) {
             $user = $registration->getUser();
             $userId = $user->getId();
             // Can not handle self registration.
@@ -536,7 +538,20 @@ class UserController extends Controller
 
         /** @var UserRepository $userRepository */
         $userRepository = $this->app['repo.users'];
-        $registrations = $registrationRepository->findBy(['user' => $userRepository->find($request->request->get('userId'))]);
+        $user = $userRepository->find($request->request->get('userId'));
+
+        // Only the pending registrations on collections the connected user can administrate are cancelled
+        $baseIds = array_keys($this->getAclForConnectedUser()->get_granted_base([\ACL::CANADMIN]));
+
+        if (null === $user || empty($baseIds)) {
+            return $this->app->json(['success'  => false, 'message' => 'registration not found']);
+        }
+
+        $registrations = $registrationRepository->findBy([
+            'user'    => $user,
+            'baseId'  => $baseIds,
+            'pending' => true,
+        ]);
 
         if (empty($registrations)) {
             return $this->app->json(['success'  => false, 'message' => 'registration not found']);
