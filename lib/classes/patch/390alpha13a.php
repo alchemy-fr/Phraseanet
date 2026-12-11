@@ -82,7 +82,7 @@ class patch_390alpha13a implements patchInterface
                     ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, true)
                     ->getSingleResult();
             } catch (NoResultException $e) {
-                $app['monolog']->addInfo(sprintf(
+                $app['monolog']->info(sprintf(
                     'Patch %s : Registration for user (%s) could not be turn into doctrine entity as user could not be found.',
                     $this->get_release(),
                     $row['usr_id']
@@ -93,7 +93,7 @@ class patch_390alpha13a implements patchInterface
             try {
                 $collection = \collection::getByBaseId($app, $row['base_id']);
             } catch (\Exception $e) {
-                $app['monolog']->addInfo(sprintf(
+                $app['monolog']->info(sprintf(
                     'Patch %s : Registration for user (%s) could not be turn into doctrine entity as base with id (%s) could not be found.',
                     $this->get_release(),
                     $row['usr_id'],
