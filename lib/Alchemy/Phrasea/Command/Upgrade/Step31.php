@@ -127,9 +127,9 @@ class Step31 implements DatasUpgraderInterface
             $uuid = $file->getUUID(true, true);
             $sha256 = $file->getSha256();
 
-            $this->app['monolog']->addInfo(sprintf("Upgrading record %d with uuid %s", $record['record_id'], $uuid));
+            $this->app['monolog']->info(sprintf("Upgrading record %d with uuid %s", $record['record_id'], $uuid));
         } catch (\Exception $e) {
-            $this->app['monolog']->addError(sprintf("Uuid upgrade for record %s failed", $record['record_id']));
+            $this->app['monolog']->error(sprintf("Uuid upgrade for record %s failed", $record['record_id']));
         }
 
         $sql = 'UPDATE record SET uuid = :uuid, sha256 = :sha256 WHERE record_id = :record_id';

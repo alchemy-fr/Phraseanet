@@ -77,7 +77,7 @@ class RecordAdd extends Command
         if ($input->getOption('in-place') !== '1') {
             $originalName = pathinfo($file, PATHINFO_BASENAME);
             $tempfile = $this->container['temporary-filesystem']->createTemporaryFile('add_record', null, pathinfo($file, PATHINFO_EXTENSION));
-            $this->container['monolog']->addInfo(sprintf('copy file from `%s` to temporary `%s`', $file, $tempfile));
+            $this->container['monolog']->info(sprintf('copy file from `%s` to temporary `%s`', $file, $tempfile));
             $this->container['filesystem']->copy($file, $tempfile, true);
             $file = $tempfile;
             $media = $this->container['mediavorus']->guess($file);
@@ -127,7 +127,7 @@ class RecordAdd extends Command
         }
 
         if ($tempfile) {
-            $this->container['monolog']->addInfo(sprintf('Remove temporary file `%s`', $tempfile));
+            $this->container['monolog']->info(sprintf('Remove temporary file `%s`', $tempfile));
             $this->container['temporary-filesystem']->clean('add_record');
         }
 
