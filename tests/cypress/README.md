@@ -150,9 +150,30 @@ En mode local (2.1), le navigateur est déjà sur `localhost` : aucun relais n'e
 - **Worker démarré** (service `worker`) pour les fonctions asynchrones : participants d'un partage
   (Lightbox), sous-définitions, mails, indexation. Sans worker, le spec Lightbox échoue avec un
   message qui le dit.
-- Au moins un enregistrement image et une base avec des collections.
-- **Thésaurus (optionnel).** Sans document thésaurus sur la base, les tests qui créent des termes
+- **Des documents** : au moins trois images, une vidéo, un PDF et un fichier en quarantaine.
+  Sans eux, des tests échouent (sélection, paniers, reportages) ou passent sans rien vérifier
+  (éditeur vidéo, détail de la quarantaine).
+- **Thésaurus.** Sans document thésaurus sur la base, les tests qui créent des termes
   sont marqués *pending*.
+
+Sur une instance fraîchement installée, `tests/cypress/scripts/seed.sh` charge tout cela en une
+fois, puis attend que les sous-définitions et l'indexation soient prêtes. Le script prend les fichiers
+de `tests/files` et crée un thésaurus vide. À lancer depuis la racine du dépôt, une seule fois par
+installation, car chaque passage ajoute de nouveau les fichiers :
+
+```bash
+tests/cypress/scripts/seed.sh
+# avec un env.local :
+COMPOSE="docker compose --env-file .env --env-file env.local" tests/cypress/scripts/seed.sh
+```
+
+### Dans GitHub Actions
+
+Le workflow `.github/workflows/e2e.yml` (« E2E (Cypress) ») se lance à la main depuis l'onglet
+Actions, ou avec `gh workflow run e2e.yml --ref <branche>`. Il prend les images que la CI a
+construites pour la branche, démarre la stack, attend l'installation, lance `seed.sh`, puis joue la
+suite. Options : navigateur (Chrome par défaut), specs, écritures sur les enregistrements (activées
+par défaut). Les captures des tests en échec et les logs des conteneurs sont joints au run.
 
 ## 5. Données de test
 
@@ -206,6 +227,7 @@ tests/cypress/
 ├── cypress.config.js
 ├── package.json          # npm run cy:open / cy:run (mode local)
 ├── scripts/local.sh      # lit .env et lance Cypress hors Docker
+├── scripts/seed.sh       # charge les documents, la quarantaine et le thésaurus (seed.php)
 └── cypress/
     ├── e2e/              # un dossier par section du document
     ├── fixtures/         # image PNG pour l'upload
