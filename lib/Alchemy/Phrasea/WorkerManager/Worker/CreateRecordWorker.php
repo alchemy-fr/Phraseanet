@@ -101,7 +101,7 @@ class CreateRecordWorker implements WorkerInterface
 
         try {
             $res = $client->get($body['url'], [
-                'save_to' => $tempfile
+                'sink' => $tempfile
             ]);
         } catch (\Exception $e) {
             $count = isset($payload['count']) ? $payload['count'] + 1 : 2 ;

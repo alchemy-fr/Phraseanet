@@ -67,7 +67,8 @@ describe('§4 Thésaurus', () => {
 
   it('ajoute un synonyme dans une autre langue', function () {
     if (!termId) this.skip(); // needs the term created above
-    cy.request(th(`xmlhttp/newsy.x.php?id=${termId}&t=${term}-en&sylng=en&reindex=0`)).its('status').should('eq', 200);
+    // newsy.x.php takes the term in "pid" (as the thesaurus editor sends it).
+    cy.request(th(`xmlhttp/newsy.x.php?pid=${termId}&t=${term}-en&sylng=en&reindex=0`)).its('status').should('eq', 200);
     cy.request(th(`xmlhttp/getterm.x.php?id=${termId}`)).its('body').should('contain', `${term}-en`);
   });
 
@@ -92,7 +93,8 @@ describe('§4 Thésaurus', () => {
     cy.request(th('export_text_dlg.php?typ=TH')).its('status').should('eq', 200);
     cy.request(th('export_text.php?typ=TH&dlg=0')).its('status').should('eq', 200);
     cy.request(th('export_topics_dlg.php?typ=TH')).its('status').should('eq', 200);
-    cy.request(th('export_topics.php?typ=TH')).its('status').should('eq', 200);
+    // Same fields as the dialog form: the branch to export ("id", T = whole thesaurus), on screen.
+    cy.request(th('export_topics.php?typ=TH&id=T&ofm=toscreen')).its('status').should('eq', 200);
   });
 
   it('import : fenêtre d’import d’un fichier texte tabulé', () => {
@@ -106,7 +108,13 @@ describe('§4 Thésaurus', () => {
       method: 'POST', url: '/xmlhttp/openbranches_prod.h.php', form: true, failOnStatusCode: false,
       body: { bid: sbasId, lng: 'fr', t: '', mod: 'TREE', method: '' },
     }).its('status').should('eq', 200);
-    cy.request({ url: `/xmlhttp/search_term_prod.j.php?sbid=${sbasId}&typ=TH&id=T&t=${term}`, failOnStatusCode: false }).its('status').should('eq', 200);
+    // POST with the token of the Prod thesaurus tab, like components/thesaurus.
+    cy.formToken('/prod/', 'prodTabThesaurus').then((token) => {
+      cy.request({
+        method: 'POST', url: `/xmlhttp/search_term_prod.j.php?sbid=${sbasId}&typ=TH&id=T&t=${term}`, form: true,
+        body: { prodTabThesaurus_token: token, method: '' },
+      }).its('status').should('eq', 200);
+    });
   });
 
   it('supprime le terme (delts)', function () {

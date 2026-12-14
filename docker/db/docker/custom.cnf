@@ -14,3 +14,5 @@ key_buffer_size=$MYSQL_KEY_BUFFER_SIZE
 
 connect_timeout=$MYSQL_CONNECT_TIMEOUT
 wait_timeout=$MYSQL_WAIT_TIMEOUT
+net_read_timeout=$MYSQL_NET_READ_TIMEOUT
+interactive_timeout=$MYSQL_INTERACTIVE_TIMEOUT

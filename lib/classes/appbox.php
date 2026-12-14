@@ -232,7 +232,30 @@ class appbox extends base
         if ($app['orm.em']->getConnection()->getDatabasePlatform()->supportsAlterTable()) {
             $tool = new SchemaTool($app['orm.em']);
             $metas = $app['orm.em']->getMetadataFactory()->getAllMetadata();
-            $tool->updateSchema($metas, true);
+
+            // only introspect the tables mapped here : plugins are not loaded by bin/setup, so the tables
+            // of a plugin may use doctrine types that are not registered (e.g. "get_in" of web-gallery)
+            $tables = [];
+            foreach ($metas as $meta) {
+                $tables[strtolower($meta->getTableName())] = true;
+                foreach ($meta->getAssociationMappings() as $mapping) {
+                    if (isset($mapping['joinTable']['name'])) {
+                        $tables[strtolower($mapping['joinTable']['name'])] = true;
+                    }
+                }
+            }
+            $dbalConfig = $app['orm.em']->getConnection()->getConfiguration();
+            $previousFilter = $dbalConfig->getSchemaAssetsFilter();
+            $dbalConfig->setSchemaAssetsFilter(function ($asset) use ($tables, $previousFilter) {
+                $name = $asset instanceof \Doctrine\DBAL\Schema\AbstractAsset ? $asset->getName() : (string) $asset;
+
+                return isset($tables[strtolower($name)]) && (null === $previousFilter || $previousFilter($asset));
+            });
+            try {
+                $tool->updateSchema($metas, true);
+            } finally {
+                $dbalConfig->setSchemaAssetsFilter($previousFilter);
+            }
         }
 
         foreach ($this->get_databoxes() as $s) {

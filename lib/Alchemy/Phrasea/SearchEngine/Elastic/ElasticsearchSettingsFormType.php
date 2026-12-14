@@ -100,7 +100,7 @@ class ElasticsearchSettingsFormType extends AbstractType
         $aggs = [];
 
         // helper fct to add aggregate to a tmp list
-        $addAgg = function($k, $label, $help, $disabled=false, $choices=null) use (&$aggs) {
+        $addAgg = function($k, $label, $help, $disabled=false, $choices=null) use (&$aggs, $esSettings) {
             if(!$choices) {
                 $choices = [
                     "10 values"      => 10,
@@ -113,12 +113,12 @@ class ElasticsearchSettingsFormType extends AbstractType
             $aggs[$k] = [   // default value will be replaced by hardcoded tech fields & all databoxes fields
                 'label'              => $label,
                 'choices' => $choices,
-                // These "facets:<k>:limit" fields are NOT backed by a property on ElasticsearchOptions:
-                // their names are used as labels and re-read manually by SearchEngineController from the
-                // raw request (preg_match('/^facets:(.+):limit$/', ...)). Keep them unmapped, otherwise
-                // Symfony's (now strict) PropertyAccess throws "Can't read property facets:...:limit"
-                // during form initialization and the whole admin search-engine page returns a 500.
+                // These "facets:<k>:limit" fields are NOT backed by a real property on ElasticsearchOptions,
+                // and Symfony's (strict) PropertyAccess throws "Can't read property facets:...:limit" if they
+                // are mapped (500 on the admin page). So they are unmapped: the current value is injected
+                // here with 'data', and SearchEngineController writes the submitted values back to the options.
                 'mapped'             => false,
+                'data'               => (int) $esSettings->getAggregableFieldLimit($k),
                 'attr'               => [
                     'class' => 'aggregate'
                 ],
