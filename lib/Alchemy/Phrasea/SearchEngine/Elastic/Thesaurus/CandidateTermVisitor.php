@@ -13,6 +13,7 @@ namespace Alchemy\Phrasea\SearchEngine\Elastic\Thesaurus;
 
 use Alchemy\Phrasea\SearchEngine\Elastic\Exception\CandidateTermException;
 use DOMElement;
+use LogicException;
 
 class CandidateTermVisitor implements VisitorInterface
 {
@@ -41,7 +42,8 @@ class CandidateTermVisitor implements VisitorInterface
 
     public function visitTerm(DOMElement $element)
     {
-        if ($element->hasAttribute(self::RAW_VALUE_ATTR)) {
+        // Terms outside a field (e.g. in the trash branch) are never looked up
+        if ($this->current_field !== null && $element->hasAttribute(self::RAW_VALUE_ATTR)) {
             $raw_value = $element->getAttribute(self::RAW_VALUE_ATTR);
             $this->candidates[$this->current_field][$raw_value] = $element;
         }
