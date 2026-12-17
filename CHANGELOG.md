@@ -1,5 +1,36 @@
 # CHANGELOG
 
+## 4.2.2
+
+### Version Summary
+
+Maintenance release: PHP 8.5.14 and a fix of the `records:add` command.
+
+- **PHP 8.5.14**
+  - PHRAS-4203: the Docker images are rebuilt on `alchemyfr/phraseanet-base:2.0.1`, pinned on PHP **8.5.14** (`php:8.5.14-fpm-trixie`). The 2.0.0 base image was built on the floating `php:8.5-fpm-trixie` tag.
+  - The SAML service provider image (`phraseanet-saml-sp`) is pinned on `php:8.5.14-fpm-trixie` as well.
+
+- **Bug fixes**
+  - `bin/console records:add` crashed after the first file (Monolog 3 no longer has `addInfo()` / `addError()`), and its `--in-place` option never took effect. The same Monolog calls are fixed in the upgrade steps `Step31` and `Step35` and in the patch `390alpha13a`.
+
+- **Tests**
+  - Seed script and manually triggered GitHub workflow `E2E (Cypress)` to run the Cypress suite end to end (see `tests/cypress/README.md`).
+
+### Update Instructions
+
+#### Phraseanet Upgrade
+
+- **Phraseanet Migration Patch**:
+  - No database migration in this release. Run the following command in the setup container with Docker if the environment variable `PHRASEANET_UPGRADE=1` is set, to set the version to 4.2.2:
+    ```
+    bin/setup system:upgrade
+    ```
+
+### Stack (Docker Compose and Helm)
+
+- **Docker images tag**: `PHRASEANET_DOCKER_TAG=4.2.2`.
+- **Base image**: `alchemyfr/phraseanet-base` 2.0.0 → 2.0.1 (PHP 8.5.14).
+
 ## 4.2.1
 
 ### Version Summary
