@@ -260,12 +260,24 @@ class Configuration implements ConfigurationInterface
         return file_get_contents($file);
     }
 
+    /**
+     * Writes the file atomically (temporary file in the same directory, then rename), so that
+     * another process reading it at the same time never sees an empty or partially written file.
+     */
     private function dumpFile($file, $content, $mod = 0650)
     {
-        if(false === @file_put_contents($file, $content)){
+        $tmp = sprintf('%s/.%s.%s.tmp', dirname($file), basename($file), bin2hex(random_bytes(6)));
+
+        if (false === @file_put_contents($tmp, $content)) {
+            @unlink($tmp);
             throw new RuntimeException(sprintf('Unable to write %s', $file));
-        }else{
-            @chmod($file, $mod & ~umask());
+        }
+
+        @chmod($tmp, $mod & ~umask());
+
+        if (!@rename($tmp, $file)) {
+            @unlink($tmp);
+            throw new RuntimeException(sprintf('Unable to write %s', $file));
         }
     }
 
