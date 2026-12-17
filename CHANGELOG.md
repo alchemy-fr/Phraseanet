@@ -11,7 +11,7 @@ Maintenance release: PHP 8.5.14, atomic writing of the configuration files and a
   - The SAML service provider image (`phraseanet-saml-sp`) is pinned on `php:8.5.14-fpm-trixie` as well.
 
 - **Bug fixes**
-  - The configuration files (`config/configuration.yml`, `config/configuration-compiled.php`) are written atomically (temporary file in the same directory, then rename). A process reading them while another one rewrote them could see an empty file and fail with "Configuration compiled error" or a `Compiler::compile(null)` TypeError.
+  - The configuration files (`config/configuration.yml`, `config/configuration-compiled.php`) are written atomically (temporary file in the same directory, then rename), keeping the mode, owner and group of the existing file. A process reading them while another one rewrote them could see an empty file and fail with "Configuration compiled error" or a `Compiler::compile(null)` TypeError.
   - `bin/console records:add` crashed after the first file (Monolog 3 no longer has `addInfo()` / `addError()`), and its `--in-place` option never took effect. The same Monolog calls are fixed in the upgrade steps `Step31` and `Step35` and in the patch `390alpha13a`.
 
 - **Tests and CI**
