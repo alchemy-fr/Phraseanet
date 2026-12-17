@@ -4,17 +4,19 @@
 
 ### Version Summary
 
-Maintenance release: PHP 8.5.14 and a fix of the `records:add` command.
+Maintenance release: PHP 8.5.14, atomic writing of the configuration files and a fix of the `records:add` command.
 
 - **PHP 8.5.14**
   - PHRAS-4203: the Docker images are rebuilt on `alchemyfr/phraseanet-base:2.0.1`, pinned on PHP **8.5.14** (`php:8.5.14-fpm-trixie`). The 2.0.0 base image was built on the floating `php:8.5-fpm-trixie` tag.
   - The SAML service provider image (`phraseanet-saml-sp`) is pinned on `php:8.5.14-fpm-trixie` as well.
 
 - **Bug fixes**
+  - The configuration files (`config/configuration.yml`, `config/configuration-compiled.php`) are written atomically (temporary file in the same directory, then rename). A process reading them while another one rewrote them could see an empty file and fail with "Configuration compiled error" or a `Compiler::compile(null)` TypeError.
   - `bin/console records:add` crashed after the first file (Monolog 3 no longer has `addInfo()` / `addError()`), and its `--in-place` option never took effect. The same Monolog calls are fixed in the upgrade steps `Step31` and `Step35` and in the patch `390alpha13a`.
 
-- **Tests**
-  - Seed script and manually triggered GitHub workflow `E2E (Cypress)` to run the Cypress suite end to end (see `tests/cypress/README.md`).
+- **Tests and CI**
+  - Seed script and manually triggered GitHub workflow `E2E (Cypress)` to run the Cypress suite end to end (see `tests/cypress/README.md`). The workflow waits for the workers before seeding, makes `www/thumbnails` writable by the containers, and uploads its artifacts with `actions/upload-artifact` v7 (Node 24). The whole suite (294 tests) passes on Chrome and Firefox.
+  - CI: the setup container no longer installs Phraseanet while `init-test-install.sh` does it, both wrote the shared `config/` directory.
 
 ### Update Instructions
 
