@@ -263,17 +263,31 @@ class Configuration implements ConfigurationInterface
     /**
      * Writes the file atomically (temporary file in the same directory, then rename), so that
      * another process reading it at the same time never sees an empty or partially written file.
+     *
+     * The rename replaces the file with a new one: an existing file keeps its mode, owner and group
+     * (configuration.yml is set to 0600 after install, and stays owned by the app user when root
+     * rewrites it, e.g. in the setup container). $mod only applies to a new file.
      */
     private function dumpFile($file, $content, $mod = 0650)
     {
         $tmp = sprintf('%s/.%s.%s.tmp', dirname($file), basename($file), bin2hex(random_bytes(6)));
 
-        if (false === @file_put_contents($tmp, $content)) {
+        // a short write (e.g. a full filesystem) must not replace the file with a truncated one
+        if (strlen($content) !== @file_put_contents($tmp, $content)) {
             @unlink($tmp);
             throw new RuntimeException(sprintf('Unable to write %s', $file));
         }
 
-        @chmod($tmp, $mod & ~umask());
+        clearstatcache(true, $file);
+        $stat = @stat($file);
+        if (false !== $stat) {
+            // chown / chgrp to another user only succeed as root, and are not needed otherwise
+            @chown($tmp, $stat['uid']);
+            @chgrp($tmp, $stat['gid']);
+            @chmod($tmp, $stat['mode'] & 07777);
+        } else {
+            @chmod($tmp, $mod & ~umask());
+        }
 
         if (!@rename($tmp, $file)) {
             @unlink($tmp);
