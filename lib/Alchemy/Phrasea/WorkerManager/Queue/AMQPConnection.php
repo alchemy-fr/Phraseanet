@@ -374,6 +374,10 @@ class AMQPConnection
             $this->getConnection();
             if (!empty($this->connection)) {
                 $this->channel = $this->connection->channel();
+                // declare the exchanges on every new channel (it is idempotent): a publisher can be the
+                // first client of a fresh RabbitMQ, before any worker has declared them. Without the
+                // exchanges, a message published to a queue is dropped and the channel is closed.
+                $this->declareExchange();
 
                 return $this->channel;
             }
@@ -422,8 +426,6 @@ class AMQPConnection
                 // can't connect to rabbit
                 return null;
             }
-
-            $this->declareExchange();
         }
 
         $queue = $this->queues[$queueName];
@@ -505,7 +507,6 @@ class AMQPConnection
     {
         if (!isset($this->channel)) {
             $this->getChannel();
-            $this->declareExchange();
         }
 
         foreach ($queueNames as $queueName) {
@@ -544,7 +545,6 @@ class AMQPConnection
     {
         if (!isset($this->channel)) {
             $this->getChannel();
-            $this->declareExchange();
         }
         try {
             $this->channel->queue_delete($queueName);
@@ -563,7 +563,6 @@ class AMQPConnection
     {
         if (!isset($this->channel)) {
             $this->getChannel();
-            $this->declareExchange();
         }
         try {
             $this->channel->queue_purge($queueName);
