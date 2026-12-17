@@ -272,8 +272,16 @@ class Configuration implements ConfigurationInterface
     {
         $tmp = sprintf('%s/.%s.%s.tmp', dirname($file), basename($file), bin2hex(random_bytes(6)));
 
+        if (false === ($handle = @fopen($tmp, 'xb'))) {
+            throw new RuntimeException(sprintf('Unable to write %s', $file));
+        }
+        // the content holds secrets (database password...): restrict the temporary file before writing it
+        @chmod($tmp, 0600);
+        $written = @fwrite($handle, $content);
+        $closed = @fclose($handle);
+
         // a short write (e.g. a full filesystem) must not replace the file with a truncated one
-        if (strlen($content) !== @file_put_contents($tmp, $content)) {
+        if ($written !== strlen($content) || !$closed) {
             @unlink($tmp);
             throw new RuntimeException(sprintf('Unable to write %s', $file));
         }
