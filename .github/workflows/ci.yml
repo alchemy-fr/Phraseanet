@@ -108,9 +108,11 @@ jobs:
           echo "PHRASEANET_DOCKER_TAG=${TAG//\//-}" >> $GITHUB_ENV
 
       - name: install
+        # init-test-install.sh installs and configures Phraseanet itself: the setup container must not
+        # install or configure it at the same time, both would write the shared config/ directory.
         run: |
           PHRASEANET_DOCKER_REGISTRY=${{ env.REGISTRY }} PHRASEANET_DOCKER_TAG=${{ env.PHRASEANET_DOCKER_TAG }} docker compose pull
-          PHRASEANET_DOCKER_REGISTRY=${{ env.REGISTRY }} PHRASEANET_DOCKER_TAG=${{ env.PHRASEANET_DOCKER_TAG }} docker compose up -d
+          PHRASEANET_INSTALL=0 PHRASEANET_SETUP=0 PHRASEANET_UPGRADE=0 PHRASEANET_DOCKER_REGISTRY=${{ env.REGISTRY }} PHRASEANET_DOCKER_TAG=${{ env.PHRASEANET_DOCKER_TAG }} docker compose up -d
 
       - name: init tools test
         run: |
