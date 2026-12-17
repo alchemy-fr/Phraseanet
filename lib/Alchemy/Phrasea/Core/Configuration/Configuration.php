@@ -260,12 +260,46 @@ class Configuration implements ConfigurationInterface
         return file_get_contents($file);
     }
 
+    /**
+     * Writes the file atomically (temporary file in the same directory, then rename), so that
+     * another process reading it at the same time never sees an empty or partially written file.
+     *
+     * The rename replaces the file with a new one: an existing file keeps its mode, owner and group
+     * (configuration.yml is set to 0600 after install, and stays owned by the app user when root
+     * rewrites it, e.g. in the setup container). $mod only applies to a new file.
+     */
     private function dumpFile($file, $content, $mod = 0650)
     {
-        if(false === @file_put_contents($file, $content)){
+        $tmp = sprintf('%s/.%s.%s.tmp', dirname($file), basename($file), bin2hex(random_bytes(6)));
+
+        if (false === ($handle = @fopen($tmp, 'xb'))) {
             throw new RuntimeException(sprintf('Unable to write %s', $file));
-        }else{
-            @chmod($file, $mod & ~umask());
+        }
+        // the content holds secrets (database password...): restrict the temporary file before writing it
+        @chmod($tmp, 0600);
+        $written = @fwrite($handle, $content);
+        $closed = @fclose($handle);
+
+        // a short write (e.g. a full filesystem) must not replace the file with a truncated one
+        if ($written !== strlen($content) || !$closed) {
+            @unlink($tmp);
+            throw new RuntimeException(sprintf('Unable to write %s', $file));
+        }
+
+        clearstatcache(true, $file);
+        $stat = @stat($file);
+        if (false !== $stat) {
+            // chown / chgrp to another user only succeed as root, and are not needed otherwise
+            @chown($tmp, $stat['uid']);
+            @chgrp($tmp, $stat['gid']);
+            @chmod($tmp, $stat['mode'] & 07777);
+        } else {
+            @chmod($tmp, $mod & ~umask());
+        }
+
+        if (!@rename($tmp, $file)) {
+            @unlink($tmp);
+            throw new RuntimeException(sprintf('Unable to write %s', $file));
         }
     }
 

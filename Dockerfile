@@ -1,9 +1,9 @@
 #########################################################################
-# Phraseanet base image: PHP 8.5 + media binaries
+# Phraseanet base image: PHP 8.5.14 + media binaries
 # built and published from https://github.com/alchemy-fr/phraseanet-base-images
 #########################################################################
 
-ARG PHRASEANET_BASE_IMAGE=alchemyfr/phraseanet-base:2.0.0
+ARG PHRASEANET_BASE_IMAGE=alchemyfr/phraseanet-base:2.0.2
 
 FROM ${PHRASEANET_BASE_IMAGE} AS phraseanet-base
 
@@ -154,7 +154,7 @@ HEALTHCHECK CMD wget --spider http://127.0.0.1/login || nginx -s reload || exit 
 #########################################################################
 
 # the SAML service provider (simplesamlphp 2.x), shares its sessions with phraseanet (saml-authentication plugin) through redis
-FROM php:8.5-fpm-trixie AS phraseanet-saml-sp
+FROM php:8.5.14-fpm-trixie AS phraseanet-saml-sp
 
 ARG SIMPLESAMLPHP_VERSION=2.5.4
 ARG SIMPLESAMLPHP_SHA256=d2159c8ea2cd802a1c31fd32551e40e9eba9451b69fdd0164f99cb2fbf7cdb42
