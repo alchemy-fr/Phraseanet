@@ -4,13 +4,14 @@
 
 ### Version Summary
 
-Maintenance release: PHP 8.5.14, atomic writing of the configuration files and a fix of the `records:add` command.
+Maintenance release: PHP 8.5.14, atomic writing of the configuration files, and fixes of office document conversion and of the `records:add` command.
 
 - **PHP 8.5.14**
-  - PHRAS-4203: the Docker images are rebuilt on `alchemyfr/phraseanet-base:2.0.1`, pinned on PHP **8.5.14** (`php:8.5.14-fpm-trixie`). The 2.0.0 base image was built on the floating `php:8.5-fpm-trixie` tag.
+  - PHRAS-4203: the Docker images are rebuilt on `alchemyfr/phraseanet-base:2.0.2`, pinned on PHP **8.5.14** (`php:8.5.14-fpm-trixie`). The 2.0.0 base image was built on the floating `php:8.5-fpm-trixie` tag.
   - The SAML service provider image (`phraseanet-saml-sp`) is pinned on `php:8.5.14-fpm-trixie` as well.
 
 - **Bug fixes**
+  - Office documents (docx, odt, xlsx, pptx) got no thumbnail or preview: Debian trixie now ships LibreOffice 26.8, which removed `unohelper.absolutize`, and unoconv 0.9.0 failed on every conversion. The base image 2.0.2 patches unoconv to use `uno.absolutize`.
   - The configuration files (`config/configuration.yml`, `config/configuration-compiled.php`) are written atomically (temporary file in the same directory, then rename), keeping the mode, owner and group of the existing file. A process reading them while another one rewrote them could see an empty file and fail with "Configuration compiled error" or a `Compiler::compile(null)` TypeError.
   - `bin/console records:add` crashed after the first file (Monolog 3 no longer has `addInfo()` / `addError()`), and its `--in-place` option never took effect. The same Monolog calls are fixed in the upgrade steps `Step31` and `Step35` and in the patch `390alpha13a`.
 
@@ -31,7 +32,7 @@ Maintenance release: PHP 8.5.14, atomic writing of the configuration files and a
 ### Stack (Docker Compose and Helm)
 
 - **Docker images tag**: `PHRASEANET_DOCKER_TAG=4.2.2`.
-- **Base image**: `alchemyfr/phraseanet-base` 2.0.0 → 2.0.1 (PHP 8.5.14).
+- **Base image**: `alchemyfr/phraseanet-base` 2.0.0 → 2.0.2 (PHP 8.5.14, LibreOffice 26.8 with the unoconv fix).
 
 ## 4.2.1
 
