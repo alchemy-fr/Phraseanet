@@ -3,7 +3,7 @@
 # built and published from https://github.com/alchemy-fr/phraseanet-base-images
 #########################################################################
 
-ARG PHRASEANET_BASE_IMAGE=alchemyfr/phraseanet-base:2.0.1-beta
+ARG PHRASEANET_BASE_IMAGE=alchemyfr/phraseanet-base:2.0.1
 
 FROM ${PHRASEANET_BASE_IMAGE} AS phraseanet-base
 
