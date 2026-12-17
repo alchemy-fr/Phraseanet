@@ -80,6 +80,31 @@ jobs:
           curl -fsS -o /dev/null -w 'login page: %{http_code}\n' --retry 30 --retry-delay 5 --retry-all-errors \
             "http://localhost:$(grep -E '^PHRASEANET_APP_PORT=' .env | cut -d= -f2)/login/"
 
+      - name: wait for the workers
+        shell: bash
+        run: |
+          # The worker starts with the stack, before the installation: it exits ("Phraseanet is not
+          # installed") and docker restarts it with a growing delay. Restart it now that Phraseanet is
+          # installed, and wait until it has declared the exchanges and the queues the seed publishes
+          # to: on a fresh RabbitMQ, records:add fails with "no queue 'writeMetadatas'" until then.
+          docker compose restart worker
+          for _ in $(seq 1 30); do
+            exchanges=$(docker compose exec -T rabbitmq rabbitmqctl -q list_exchanges name 2>/dev/null || true)
+            queues=$(docker compose exec -T rabbitmq rabbitmqctl -q list_queues name 2>/dev/null || true)
+            missing=""
+            for name in alchemy-exchange retry-alchemy-exchange; do
+              grep -qx "$name" <<< "$exchanges" || missing="$missing $name"
+            done
+            for name in createRecord subdefCreation writeMetadatas mainQueue; do
+              grep -qx "$name" <<< "$queues" || missing="$missing $name"
+            done
+            [ -z "$missing" ] && break
+            sleep 5
+          done
+          docker compose ps worker
+          [ -z "$missing" ] || { docker compose logs --tail 50 worker; echo "workers not ready, missing:$missing" >&2; exit 1; }
+          echo "workers ready"
+
       - name: seed
         run: tests/cypress/scripts/seed.sh
 
