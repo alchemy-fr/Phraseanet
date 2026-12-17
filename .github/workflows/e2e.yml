@@ -65,6 +65,7 @@ jobs:
         run: |
           # www/thumbnails is bind-mounted from the checkout, owned by the runner user, and the setup
           # does not chown it: let the app user of the containers create the thumbnails in it.
+          mkdir -p www/thumbnails
           chmod a+rwx www/thumbnails
           docker compose pull --quiet
           docker compose up -d
