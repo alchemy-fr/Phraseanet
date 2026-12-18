@@ -330,8 +330,10 @@ span.ww_winTitle {
     vertical-align: middle;
 }
 
+// above every dialog: jQuery UI 1.13 raises an open dialog above its overlay (1999 -> 2000),
+// and some dialogs are put at 100000
 #ui-datepicker-div {
-    z-index: 2000 !important;
+    z-index: 100001 !important;
     background-color: $darkerBackgroundColor;
     position: absolute;
 }

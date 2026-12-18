@@ -2224,7 +2224,7 @@ span.ww_winTitle {
 }
 
 #ui-datepicker-div {
-  z-index: 2000 !important;
+  z-index: 100001 !important;
   background-color: #d9d9d9;
   position: absolute;
 }
