@@ -183,7 +183,8 @@
     </div>
     <div id="desktop" class="PNB" style="overflow:hidden;">
         {% set ratio = app['settings'].getUserSetting(app.getAuthenticatedUser(), 'search_window') %}
-        {% if ratio == 0 %}
+        {# the stored ratio may be invalid (empty, "NaN", "Infinity"...) : fallback to default #}
+        {% if ratio is null or not (ratio matches '/^\\d*\\.?\\d+$/') or ratio <= 0 or ratio >= 1 %}
             {% set ratio = '0.333' %}
         {% endif %}
         {% set w1 = (100 * ratio) %}
