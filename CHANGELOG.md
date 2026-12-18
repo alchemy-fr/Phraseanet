@@ -4,7 +4,7 @@
 
 ### Version Summary
 
-Maintenance release: fixes in Prod for a 500 error with PHP 8 and for the date picker hidden behind the dialogs.
+Maintenance release: fixes in Prod for a 500 error with PHP 8 and for the date picker hidden behind the dialogs, and a clearer API option in the user edition of Admin.
 
 - **Bug fixes**
   - PHRAS-4210: opening Prod returned a 500 error ("Unsupported operand types: string * int" in `prod/index.html.twig`) when the stored width of the search panel (user setting `search_window`) was invalid (`NaN`, `Infinity` or empty). Such a value now falls back to the default width.
