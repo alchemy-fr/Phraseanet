@@ -16848,11 +16848,15 @@ Attention: les valeurs actuellement en place seront écrasées par ces nouvelles
       </trans-unit>
       <trans-unit id="apiaccessright002" resname="admin::users: API access granted">
         <source>admin::users: API access granted</source>
-        <target state="translated">Accès API accordé</target>
+        <target state="translated">Création d'applications API autorisée</target>
       </trans-unit>
       <trans-unit id="apiaccessright003" resname="admin::users: API access revoked">
         <source>admin::users: API access revoked</source>
-        <target state="translated">Accès API révoqué</target>
+        <target state="translated">Création d'applications API interdite</target>
+      </trans-unit>
+      <trans-unit id="apiaccessright004" resname="admin::users: API access revoke notice">
+        <source>admin::users: API access revoke notice</source>
+        <target state="translated">Interdire la création d'applications API ne révoque pas les tokens API déjà créés. Pour les révoquer, utilisez la console Phraseanet : &lt;code&gt;bin/console user:applications --list --user_id=%user_id%&lt;/code&gt; puis &lt;code&gt;bin/console user:applications --delete --user_id=%user_id% --app_id=&lt;id&gt;&lt;/code&gt;.</target>
       </trans-unit>
     </body>
   </file>

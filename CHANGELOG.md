@@ -10,6 +10,9 @@ Maintenance release: fixes in Prod for a 500 error with PHP 8 and for the date p
   - PHRAS-4210: opening Prod returned a 500 error ("Unsupported operand types: string * int" in `prod/index.html.twig`) when the stored width of the search panel (user setting `search_window`) was invalid (`NaN`, `Infinity` or empty). Such a value now falls back to the default width.
   - PHRAS-4211: the date picker did not show up in the advanced search and other dialogs. Since jQuery UI 1.13, an open dialog is moved above its overlay to `z-index: 2000`, the same value as the date picker, which stayed hidden behind it. The date picker is now above every dialog.
 
+- **Admin**
+  - User edition, API tab: the option "API access granted / revoked" is renamed "API application creation allowed / forbidden", which is what it controls (access to the developer space, to create and manage API applications). A notice says that forbidding it does not revoke the API tokens already created, and gives the `bin/console user:applications` commands to list and delete the user's applications.
+
 ### Update Instructions
 
 #### Phraseanet Upgrade
