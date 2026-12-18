@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 4.2.3
+
+### Version Summary
+
+Maintenance release: fixes in Prod for a 500 error with PHP 8 and for the date picker hidden behind the dialogs.
+
+- **Bug fixes**
+  - PHRAS-4210: opening Prod returned a 500 error ("Unsupported operand types: string * int" in `prod/index.html.twig`) when the stored width of the search panel (user setting `search_window`) was invalid (`NaN`, `Infinity` or empty). Such a value now falls back to the default width.
+  - PHRAS-4211: the date picker did not show up in the advanced search and other dialogs. Since jQuery UI 1.13, an open dialog is moved above its overlay to `z-index: 2000`, the same value as the date picker, which stayed hidden behind it. The date picker is now above every dialog.
+
+### Update Instructions
+
+#### Phraseanet Upgrade
+
+- **Phraseanet Migration Patch**:
+  - No database migration in this release. Run the following command in the setup container with Docker if the environment variable `PHRASEANET_UPGRADE=1` is set, to set the version to 4.2.3:
+    ```
+    bin/setup system:upgrade
+    ```
+
+### Stack (Docker Compose and Helm)
+
+- **Docker images tag**: `PHRASEANET_DOCKER_TAG=4.2.3`.
+
 ## 4.2.2
 
 ### Version Summary
