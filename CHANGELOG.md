@@ -1,5 +1,66 @@
 # CHANGELOG
 
+## 4.2.3
+
+### Version Summary
+
+Maintenance release: fixes in Prod for a 500 error with PHP 8 and for the date picker hidden behind the dialogs.
+
+- **Bug fixes**
+  - PHRAS-4210: opening Prod returned a 500 error ("Unsupported operand types: string * int" in `prod/index.html.twig`) when the stored width of the search panel (user setting `search_window`) was invalid (`NaN`, `Infinity` or empty). Such a value now falls back to the default width.
+  - PHRAS-4211: the date picker did not show up in the advanced search and other dialogs. Since jQuery UI 1.13, an open dialog is moved above its overlay to `z-index: 2000`, the same value as the date picker, which stayed hidden behind it. The date picker is now above every dialog.
+
+- **Admin**
+  - User edition, API tab: the option "API access granted / revoked" is renamed "API application creation allowed / forbidden", which is what it controls (access to the developer space, to create and manage API applications). A notice says that forbidding it does not revoke the API tokens already created, and gives the `bin/console user:applications` commands to list and delete the user's applications.
+
+### Update Instructions
+
+#### Phraseanet Upgrade
+
+- **Phraseanet Migration Patch**:
+  - No database migration in this release. Run the following command in the setup container with Docker if the environment variable `PHRASEANET_UPGRADE=1` is set, to set the version to 4.2.3:
+    ```
+    bin/setup system:upgrade
+    ```
+
+### Stack (Docker Compose and Helm)
+
+- **Docker images tag**: `PHRASEANET_DOCKER_TAG=4.2.3`.
+
+## 4.2.2
+
+### Version Summary
+
+Maintenance release: PHP 8.5.14, atomic writing of the configuration files, and fixes of office document conversion and of the `records:add` command.
+
+- **PHP 8.5.14**
+  - PHRAS-4203: the Docker images are rebuilt on `alchemyfr/phraseanet-base:2.0.2`, pinned on PHP **8.5.14** (`php:8.5.14-fpm-trixie`). The 2.0.0 base image was built on the floating `php:8.5-fpm-trixie` tag.
+  - The SAML service provider image (`phraseanet-saml-sp`) is pinned on `php:8.5.14-fpm-trixie` as well.
+
+- **Bug fixes**
+  - Office documents (docx, odt, xlsx, pptx) got no thumbnail or preview: Debian trixie now ships LibreOffice 26.8, which removed `unohelper.absolutize`, and unoconv 0.9.0 failed on every conversion. The base image 2.0.2 patches unoconv to use `uno.absolutize`.
+  - The configuration files (`config/configuration.yml`, `config/configuration-compiled.php`) are written atomically (temporary file in the same directory, then rename), keeping the mode, owner and group of the existing file. A process reading them while another one rewrote them could see an empty file and fail with "Configuration compiled error" or a `Compiler::compile(null)` TypeError.
+  - `bin/console records:add` crashed after the first file (Monolog 3 no longer has `addInfo()` / `addError()`), and its `--in-place` option never took effect. The same Monolog calls are fixed in the upgrade steps `Step31` and `Step35` and in the patch `390alpha13a`.
+
+- **Tests and CI**
+  - Seed script and manually triggered GitHub workflow `E2E (Cypress)` to run the Cypress suite end to end (see `tests/cypress/README.md`). The workflow waits for the workers before seeding, makes `www/thumbnails` writable by the containers, and uploads its artifacts with `actions/upload-artifact` v7 (Node 24). The whole suite (294 tests) passes on Chrome and Firefox.
+  - CI: the setup container no longer installs Phraseanet while `init-test-install.sh` does it, both wrote the shared `config/` directory.
+
+### Update Instructions
+
+#### Phraseanet Upgrade
+
+- **Phraseanet Migration Patch**:
+  - No database migration in this release. Run the following command in the setup container with Docker if the environment variable `PHRASEANET_UPGRADE=1` is set, to set the version to 4.2.2:
+    ```
+    bin/setup system:upgrade
+    ```
+
+### Stack (Docker Compose and Helm)
+
+- **Docker images tag**: `PHRASEANET_DOCKER_TAG=4.2.2`.
+- **Base image**: `alchemyfr/phraseanet-base` 2.0.0 → 2.0.2 (PHP 8.5.14, LibreOffice 26.8 with the unoconv fix).
+
 ## 4.2.1
 
 ### Version Summary

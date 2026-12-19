@@ -634,6 +634,10 @@
           <input type="radio" id="api-access-revoked" name="granted-api" value="revoke" style="margin-left: 10px;"
                   {% if not main_user.hasGrantedApi() %} checked {% endif %}>
           <label for="api-access-revoked" style="margin-left: 10px;display:inline-block;">{{ 'admin::users: API access revoked' | trans }}</label>
+          <p style="margin: 10px 0 0;color:#666;font-size:12px;">
+            <i class="fa fa-info-circle" aria-hidden="true"></i>
+            {{ 'admin::users: API access revoke notice' | trans({'%user_id%': main_user.getId()}) | raw }}
+          </p>
         </div>
         <h1>{{ 'admin::users: list user api application' | trans }}</h1>
         {% set apiApplications = app['repo.api-applications'].findByUser(main_user, true) %}

@@ -16844,11 +16844,15 @@ It is possible to place several search areas</target>
       </trans-unit>
       <trans-unit id="apiaccessright002" resname="admin::users: API access granted">
         <source>admin::users: API access granted</source>
-        <target state="translated">API access granted</target>
+        <target state="translated">API application creation allowed</target>
       </trans-unit>
       <trans-unit id="apiaccessright003" resname="admin::users: API access revoked">
         <source>admin::users: API access revoked</source>
-        <target state="translated">API access revoked</target>
+        <target state="translated">API application creation forbidden</target>
+      </trans-unit>
+      <trans-unit id="apiaccessright004" resname="admin::users: API access revoke notice">
+        <source>admin::users: API access revoke notice</source>
+        <target state="translated">Forbidding the creation of API applications does not revoke the API tokens already created. To revoke them, use the Phraseanet console: &lt;code&gt;bin/console user:applications --list --user_id=%user_id%&lt;/code&gt; then &lt;code&gt;bin/console user:applications --delete --user_id=%user_id% --app_id=&lt;id&gt;&lt;/code&gt;.</target>
       </trans-unit>
     </body>
   </file>
