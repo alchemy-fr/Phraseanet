@@ -201,6 +201,8 @@
                         {% set expose_activate = app['conf'].get(['phraseanet-service', 'expose-service', 'activated']) %}
                         {% if expose_activate == 'true' %}
                             {% block tab_headers_wrapper %}
+                            {# Twig 3: macros imported in the parent block are not visible in a nested block #}
+                            {% import 'prod/WorkZone/Macros.html.twig' as WorkZoneMacros %}
                             <div id="baskets_wrapper" class="PNB">
                                 <div id="expose_tabs" class="tabs" aria-expanded="false">
                                     <ul>
