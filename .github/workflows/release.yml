@@ -1,0 +1,114 @@
+name: Release - build and push images
+
+# PHRAS-4208: when a release is published, build the Phraseanet images from the
+# release tag and push them to Docker Hub (public) and to the private ECR
+# registry in eu-west-3 (Paris).
+# The workflow can also be started by hand to rebuild the images of an existing tag.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing git tag to build and push (e.g. 4.2.2)'
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  DOCKERHUB_REGISTRY: docker.io/alchemyfr
+  CACHE_REGISTRY: ghcr.io/${{ github.repository_owner }}
+  AWS_REGION: eu-west-3
+
+jobs:
+  build-and-push:
+    name: 'release ${{ matrix.image }}'
+    runs-on: ubuntu-latest
+    # DOCKER_HUB_USERNAME / DOCKER_HUB_TOKEN are stored in the "release" environment,
+    # whose deployment rules only allow version tags: other branches cannot read them.
+    environment: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: phraseanet-setup
+            context: .
+            file: ./Dockerfile
+            target: phraseanet-setup
+          - image: phraseanet-nginx
+            context: .
+            file: ./Dockerfile
+            target: phraseanet-nginx
+          - image: phraseanet-fpm
+            context: .
+            file: ./Dockerfile
+            target: phraseanet-fpm
+          - image: phraseanet-worker
+            context: .
+            file: ./Dockerfile
+            target: phraseanet-worker
+          - image: phraseanet-db
+            context: ./docker/db
+            file: ./docker/db/Dockerfile
+            target: ''
+          - image: phraseanet-elasticsearch
+            context: ./docker/elasticsearch
+            file: ./docker/elasticsearch/Dockerfile
+            target: ''
+
+    steps:
+      - name: checkout ${{ env.RELEASE_TAG }}
+        uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+
+      - name: Log into Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+      - name: Log into GitHub registry ${{ env.CACHE_REGISTRY }} (build cache)
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.CACHE_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR ${{ env.AWS_REGION }}
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+        with:
+          mask-password: 'true'
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: build and push ${{ matrix.image }}:${{ env.RELEASE_TAG }}
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          provenance: false
+          push: true
+          # Reuse the layer cache written by the CI, but never overwrite it from a release
+          cache-from: type=registry,ref=${{ env.CACHE_REGISTRY }}/${{ matrix.image }}:build-cache
+          tags: |
+            ${{ env.DOCKERHUB_REGISTRY }}/${{ matrix.image }}:${{ env.RELEASE_TAG }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ matrix.image }}:${{ env.RELEASE_TAG }}
