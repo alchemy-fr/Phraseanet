@@ -259,15 +259,17 @@ class PSExposeController extends Controller
             ]);
 
             if ($response->getStatusCode() == 200) {
-                $body = @json_decode($response->getBody()->getContents(),true);
+                $rawBody = $response->getBody()->getContents();
+                $body = @json_decode($rawBody, true);
 
-                if (!isset($body['hydra:member']) || !isset($body['@id'])) {
-                    throw new \Exception("index undefined on response body!");
+                // API Platform 4 (recent expose) returns "member", older versions "hydra:member"
+                $publications = $body['member'] ?? $body['hydra:member'] ?? null;
+                if (!is_array($publications) || !isset($body['@id'])) {
+                    throw new \Exception("index undefined on response body! " . mb_substr($rawBody, 0, 500));
                 }
 
-                $publications = $body['hydra:member'];
                 $basePath     = $body['@id'];
-                $totalItems   = $body['hydra:totalItems'];
+                $totalItems   = $body['totalItems'] ?? $body['hydra:totalItems'] ?? 0;
 
                 $nbPage = ceil($totalItems / 30);
                 $previousPage = false;
@@ -549,7 +551,7 @@ class PSExposeController extends Controller
         $totalItems = 0;
         if ($resPublication->getStatusCode() == 200) {
             $body = json_decode($resPublication->getBody()->getContents(),true);
-            $assets = $body['hydra:member'];
+            $assets = $body['member'] ?? $body['hydra:member'] ?? [];
 
             if (!empty($assets) && isset($assets[0]['asset'])) {
                 // expose v1 BC: flatten assets
@@ -558,7 +560,7 @@ class PSExposeController extends Controller
                 }, $assets);
             }
 
-            $totalItems = $body['hydra:totalItems'];
+            $totalItems = $body['totalItems'] ?? $body['hydra:totalItems'] ?? 0;
         }
 
         $exposeFrontBasePath = \p4string::addEndSlash($exposeConfiguration['expose_front_uri']);
@@ -633,7 +635,7 @@ class PSExposeController extends Controller
 
         if ($resProfile->getStatusCode() == 200) {
             $body = json_decode($resProfile->getBody()->getContents(),true);
-            $profiles = $body['hydra:member'];
+            $profiles = $body['member'] ?? $body['hydra:member'] ?? [];
             $basePath = $body['@id'];
         }
 
