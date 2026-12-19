@@ -1,9 +1,7 @@
 name: Release - build and push images
 
-# PHRAS-4208: when a release is published, build the Phraseanet images from the
-# release tag and push them to Docker Hub (public) and to the private ECR
-# registry in eu-west-3 (Paris).
-# The workflow can also be started by hand to rebuild the images of an existing tag.
+# Build the Phraseanet images of a release and push them with the release tag.
+# Can also be started by hand to rebuild the images of an existing tag.
 
 on:
   release:
@@ -33,8 +31,6 @@ jobs:
   build-and-push:
     name: 'release ${{ matrix.image }}'
     runs-on: ubuntu-latest
-    # DOCKER_HUB_USERNAME / DOCKER_HUB_TOKEN are stored in the "release" environment,
-    # whose deployment rules only allow version tags: other branches cannot read them.
     environment: release
     strategy:
       fail-fast: false
