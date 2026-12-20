@@ -844,7 +844,11 @@ class ArchiveJob extends AbstractJob
     {
         $f = strtolower($f);
 
-        return ($f[0] == '.' && $f != '.phrasea.xml' && $f != '.grouping.xml') || $f == 'thumbs.db' || $f == 'par-system';
+        return ($f[0] == '.' && $f != '.phrasea.xml' && $f != '.grouping.xml') || $f == 'thumbs.db' || $f == 'par-system'
+            // backup left by exiftool when the uuid is written in the file: archiving it would loop on "_original_original..."
+            || str_ends_with($f, '_original')
+            // temporary file left by an interrupted exiftool write
+            || str_ends_with($f, '_exiftool_tmp');
     }
 
     private function setBranchHot(\DOMElement $node)
