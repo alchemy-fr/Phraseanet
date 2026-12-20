@@ -93,19 +93,6 @@ jobs:
         with:
           mask-password: 'true'
 
-      - name: Is ${{ env.RELEASE_TAG }} the latest GitHub release?
-        id: latest
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          LATEST_TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)
-          echo "GitHub latest release: ${LATEST_TAG}"
-          if [ "${LATEST_TAG}" = "${RELEASE_TAG}" ]; then
-            echo "is_latest=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "is_latest=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: docker/setup-buildx-action@v4
 
       - name: build and push ${{ matrix.image }}:${{ env.RELEASE_TAG }}
@@ -118,8 +105,59 @@ jobs:
           push: true
           # Reuse the layer cache written by the CI, but never overwrite it from a release
           cache-from: type=registry,ref=${{ env.CACHE_REGISTRY }}/${{ matrix.image }}:build-cache
-          # "latest" follows the GitHub latest release (never a pre-release), on Docker Hub only
           tags: |
             ${{ env.DOCKERHUB_REGISTRY }}/${{ matrix.image }}:${{ env.RELEASE_TAG }}
-            ${{ steps.latest.outputs.is_latest == 'true' && format('{0}/{1}:latest', env.DOCKERHUB_REGISTRY, matrix.image) || '' }}
             ${{ steps.login-ecr.outputs.registry }}/${{ matrix.image }}:${{ env.RELEASE_TAG }}
+
+  # "latest" follows the GitHub latest release (never a pre-release), on Docker Hub only.
+  # Checked once every image is pushed, so a slower older release cannot move it back,
+  # and a failure here never prevents the version-tagged images from being published.
+  tag-latest:
+    name: 'tag latest on Docker Hub'
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      # Same images as the build-and-push matrix
+      IMAGES: phraseanet-setup phraseanet-nginx phraseanet-fpm phraseanet-worker phraseanet-db phraseanet-elasticsearch
+    steps:
+      - name: Is ${{ env.RELEASE_TAG }} the latest GitHub release?
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # No latest release yet (only pre-releases): the API answers 404, which means "not latest"
+          if ! LATEST_TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>gh-error.log); then
+            if grep -q "HTTP 404" gh-error.log; then
+              LATEST_TAG=""
+            else
+              cat gh-error.log >&2
+              exit 1
+            fi
+          fi
+          echo "GitHub latest release: ${LATEST_TAG:-none}"
+          if [ "${LATEST_TAG}" = "${RELEASE_TAG}" ]; then
+            echo "is_latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_latest=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log into Docker Hub
+        if: steps.latest.outputs.is_latest == 'true'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v4
+        if: steps.latest.outputs.is_latest == 'true'
+
+      - name: tag ${{ env.RELEASE_TAG }} as latest
+        if: steps.latest.outputs.is_latest == 'true'
+        run: |
+          # Copy the manifest as is: "latest" gets the same digest as the version tag
+          for image in ${IMAGES}; do
+            docker buildx imagetools create --prefer-index=false \
+              -t "${DOCKERHUB_REGISTRY}/${image}:latest" \
+              "${DOCKERHUB_REGISTRY}/${image}:${RELEASE_TAG}"
+          done
