@@ -11,6 +11,7 @@
 
 namespace Alchemy\Phrasea\Core\Provider;
 
+use Alchemy\Phrasea\Metadata\ExiftoolWriter;
 use Alchemy\Phrasea\Metadata\TagFactory;
 use PHPExiftool\Exiftool;
 use PHPExiftool\InformationDumper;
@@ -18,7 +19,6 @@ use PHPExiftool\PHPExiftool;
 use PHPExiftool\PreviewExtractor;
 use PHPExiftool\RDFParser;
 use PHPExiftool\Reader;
-use PHPExiftool\Writer;
 use Pimple\Container;
 use Pimple\ServiceProviderInterface;
 use Psr\Log\NullLogger;
@@ -90,7 +90,7 @@ class PHPExiftoolServiceProvider implements ServiceProviderInterface
         };
 
         $app['exiftool.writer'] = function (Container $app) {
-            return Writer::create($app['exiftool.exiftool'])
+            return ExiftoolWriter::create($app['exiftool.exiftool'])
                 ->setTimeout($app['exiftool.timeout']);
         };
 
