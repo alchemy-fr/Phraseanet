@@ -17,7 +17,7 @@ class Version
      * @var string
      */
 
-    private $number = '4.2.3';
+    private $number = '4.2.4';
 
     /**
      * @var string
