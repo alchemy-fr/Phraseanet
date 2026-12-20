@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## 4.2.4
+
+### Version Summary
+
+Maintenance release: fixes of the scheduler, where every task failed right after it started, of the archive task, and of Expose in Prod: the Expose tab of the workzone, adding records to a publication, and the upload of the records to Expose.
+
+- **Bug fixes**
+  - PHRAS-4214: every scheduler task failed right after it started ("exec: exec: not found", exit code 127) and was restarted in a loop ("Process N failed" in the task-manager log), since 4.2.0. Symfony Process 7 runs an array command with `exec` itself, so the `exec` argument still added by the task manager became the program to run. The task command no longer starts with `exec`.
+  - PHRAS-4214: phpexiftool 4.2.0 passes `-overwrite_original_in_place ` with a trailing space, which exiftool ignores, so it kept a `<file>_original` backup next to every file it wrote: in the hot folder, where the archive task then archived the backups in a loop (`_original_original...`), and in the subdefinitions storage when the metadata are written. The backup created by a write is now removed, and the archive task ignores the `*_original` and `*_exiftool_tmp` files.
+  - PHRAS-4212: the Expose tab of the workzone in Prod was empty. Twig 3 does not make the macros imported in a parent block visible in a nested block, so the macros of the workzone are imported again in the block of the Expose tab. The lists of publications, assets and profiles returned by recent Expose versions (API Platform 4: `member` / `totalItems` instead of `hydra:member` / `hydra:totalItems`) are now read as well as the former format.
+  - PHRAS-4212: dropping records on an Expose publication of the workzone did nothing: the browser blocked a request to `<expose>/<publication id>addElements/` ("CORS Missing Allow Origin", status 308). Since jQuery UI 1.12, `aria-expanded` is set on the tab and no longer on the tab panel, so the Expose tab was never detected as active and the drop was handled as a drop on a basket. The drop target now decides: records dropped on a publication are added with `/prod/expose/publication/add-assets`.
+  - PHRAS-4212: the upload of records to Expose failed with a 403 when the access token had expired before the `exposeUpload` worker handled the message ("An error occurred when creating asset: status-code 403"). The worker tested the refresh token expiry on an undefined variable, so the token was never refreshed. The access token is now refreshed with the refresh token.
+
+### Update Instructions
+
+#### Phraseanet Upgrade
+
+- **Phraseanet Migration Patch**:
+  - No database migration in this release. Run the following command in the setup container with Docker if the environment variable `PHRASEANET_UPGRADE=1` is set, to set the version to 4.2.4:
+    ```
+    bin/setup system:upgrade
+    ```
+
+### Stack (Docker Compose and Helm)
+
+- **Docker images tag**: `PHRASEANET_DOCKER_TAG=4.2.4`.
+
 ## 4.2.3
 
 ### Version Summary

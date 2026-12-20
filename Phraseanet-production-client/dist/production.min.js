@@ -9985,12 +9985,19 @@ var workzone = function workzone(services) {
     var $container = void 0;
     var dragBloc = (0, _jquery2.default)('#basket-tab').val();
 
+    // jQuery UI >= 1.11 sets aria-expanded on the tab, the panel only gets aria-hidden
+    function isTabPanelActive(panelId) {
+        var panel = document.getElementById(panelId);
+
+        return panel !== null && panel.getAttribute('aria-hidden') === 'false';
+    }
+
     function checkActiveBloc(destBloc) {
 
-        if (document.getElementById('expose_tab') && document.getElementById('expose_tab').getAttribute('aria-expanded') == 'true') {
+        if (isTabPanelActive('expose_tab')) {
             (0, _jquery2.default)('#basket-tab').val('#expose_tab');
         }
-        if (document.getElementById('baskets') && document.getElementById('baskets').getAttribute('aria-expanded') == 'true') {
+        if (isTabPanelActive('baskets')) {
             (0, _jquery2.default)('#basket-tab').val('#baskets');
         }
 
@@ -11649,7 +11656,8 @@ var workzone = function workzone(services) {
         }
 
         //save basket after drop elt
-        if ((0, _jquery2.default)('#basket-tab').val() === '#baskets') {
+        // the drop target decides: a publication goes to Expose, anything else is a basket/story
+        if (!destKey.hasClass('publication-droppable')) {
 
             if (window.console) {
                 window.console.log('About to execute ajax POST on ', url, ' with datas ', data);

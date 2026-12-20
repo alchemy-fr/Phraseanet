@@ -481,7 +481,7 @@ class ExposeUploadWorker implements WorkerInterface
                 return $this->accessTokenInfo['access_token'];
             } elseif ($this->accessTokenInfo['expires_at'] > time()) {
                 return $this->accessTokenInfo['access_token'];
-            } elseif ($this->accessTokenInfo['expires_at'] <= time() && isset($tokenInfo['refresh_expires_at']) && $this->accessTokenInfo['refresh_expires_at'] > time()) {
+            } elseif ($this->accessTokenInfo['expires_at'] <= time() && isset($this->accessTokenInfo['refresh_expires_at']) && $this->accessTokenInfo['refresh_expires_at'] > time()) {
                 $resToken = $oauthClient->post($this->exposeConfiguration['oauth_token_uri'], [
                     'form_params' => [
                         'client_id' => $this->exposeConfiguration['auth_client_id'],
