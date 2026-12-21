@@ -93,10 +93,11 @@ class V3RecordController extends Controller
 
         $uploadedFilename = $originalName = $newPathname = null;    // will be set if a file is uploaded
 
-        if (count($request->files->get('file')) == 0) {
-            if(count($request->get('url')) == 1) {
+        $file = $request->files->get('file');
+        if (empty($file)) {
+            $url = $request->get('url');
+            if (is_string($url) && $url !== '') {
                 // upload by url
-                $url = $request->get('url');
                 $pi = pathinfo($url);   // filename, extension
 
                 /** @var TemporaryFilesystemInterface $tmpFs */
@@ -121,7 +122,6 @@ class V3RecordController extends Controller
         }
         else {
             // upload by file
-            $file = $request->files->get('file');
             if (!$file instanceof UploadedFile) {
                 return Result::createBadRequest($request, 'You can upload one file at time');
             }
