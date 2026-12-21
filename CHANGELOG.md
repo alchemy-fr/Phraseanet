@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 4.2.5
+
+### Version Summary
+
+Maintenance release: fixes of the API under PHP 8, where the upload of a record with the API v3 and any API call made without the trailing slash of its route failed with a 500, and publication of the release images to Docker Hub.
+
+- **Bug fixes**
+  - PHRAS-4215: the upload of a record with the API v3 (`POST /api/v3/records/{base_id}/`) failed with a 500 ("count(): Argument #1 ($value) must be of type Countable|array, Symfony\Component\HttpFoundation\File\UploadedFile given"), by file as well as by URL. PHP 8 throws a `TypeError` where PHP 7 only raised a warning. The presence of the file and of the URL is now tested without `count()`. The same pattern is fixed in the upload of Prod and in the icon of a feed in Admin, which failed when a single `files` field was sent instead of `files[]`.
+  - PHRAS-4215: an API call made without the trailing slash of its route (e.g. `GET /api/v1/records/{databox_id}/{record_id}/embed`, as sent by the Phraseanet SDK 0.9.x) failed with a 500 ("mb_strpos(): Argument #1 ($haystack) must be of type string, Closure given") instead of the 301 to the route with its trailing slash. The OAuth listener now handles the redirect of the router, and keeps the query string, including `oauth_token`.
+
+- **Build**
+  - PHRAS-4208: on a published release, the six Phraseanet images are built from the release tag and pushed to Docker Hub (`docker.io/alchemyfr`) and to the private ECR registry. The GitHub latest release is tagged `latest` on Docker Hub.
+
+### Update Instructions
+
+#### Phraseanet Upgrade
+
+- **Phraseanet Migration Patch**:
+  - No database migration in this release. Run the following command in the setup container with Docker if the environment variable `PHRASEANET_UPGRADE=1` is set, to set the version to 4.2.5:
+    ```
+    bin/setup system:upgrade
+    ```
+
 ## 4.2.4
 
 ### Version Summary
