@@ -93,8 +93,8 @@ class V3RecordController extends Controller
 
         $uploadedFilename = $originalName = $newPathname = null;    // will be set if a file is uploaded
 
-        if (count($request->files->get('file')) == 0) {
-            if(count($request->get('url')) == 1) {
+        if ($request->files->get('file') === null) {
+            if ($request->get('url') !== null) {
                 // upload by url
                 $url = $request->get('url');
                 $pi = pathinfo($url);   // filename, extension
