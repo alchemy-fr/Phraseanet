@@ -109,10 +109,10 @@ jobs:
             ${{ env.DOCKERHUB_REGISTRY }}/${{ matrix.image }}:${{ env.RELEASE_TAG }}
             ${{ steps.login-ecr.outputs.registry }}/${{ matrix.image }}:${{ env.RELEASE_TAG }}
 
-  # "latest" on Docker Hub (only) always points to the GitHub latest release, never a pre-release.
-  # This job runs once every image is pushed, one run at a time across releases, and points "latest"
-  # to the GitHub latest release as it is at that moment: whatever the order in which releases end,
-  # the last run leaves the right image. A failure here never blocks the version-tagged images.
+  # "latest" on Docker Hub (only) follows the GitHub latest release, never a pre-release.
+  # A run only moves it to the images it has just pushed, once all of them are pushed,
+  # one run at a time across releases, after checking again which release is the latest.
+  # A failure here never blocks the version-tagged images.
   tag-latest:
     name: 'tag latest on Docker Hub'
     needs: build-and-push
@@ -125,12 +125,12 @@ jobs:
       # Same images as the build-and-push matrix
       IMAGES: phraseanet-setup phraseanet-nginx phraseanet-fpm phraseanet-worker phraseanet-db phraseanet-elasticsearch
     steps:
-      - name: Get the GitHub latest release
+      - name: Is ${{ env.RELEASE_TAG }} the latest GitHub release?
         id: latest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # No latest release yet (only pre-releases): the API answers 404, nothing to tag
+          # No latest release yet (only pre-releases): the API answers 404, which means "not latest"
           if ! LATEST_TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>gh-error.log); then
             if grep -q "HTTP 404" gh-error.log; then
               LATEST_TAG=""
@@ -140,33 +140,38 @@ jobs:
             fi
           fi
           echo "GitHub latest release: ${LATEST_TAG:-none}"
-          echo "tag=${LATEST_TAG}" >> "$GITHUB_OUTPUT"
+          if [ "${LATEST_TAG}" = "${RELEASE_TAG}" ]; then
+            echo "is_latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_latest=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Log into Docker Hub
-        if: steps.latest.outputs.tag != ''
+        if: steps.latest.outputs.is_latest == 'true'
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
 
       - uses: docker/setup-buildx-action@v4
-        if: steps.latest.outputs.tag != ''
+        if: steps.latest.outputs.is_latest == 'true'
 
-      - name: point latest to ${{ steps.latest.outputs.tag }}
-        if: steps.latest.outputs.tag != ''
-        env:
-          LATEST_TAG: ${{ steps.latest.outputs.tag }}
+      - name: tag ${{ env.RELEASE_TAG }} as latest
+        if: steps.latest.outputs.is_latest == 'true'
         run: |
-          # Move "latest" only if every image of that release is on Docker Hub
+          # Copy the manifest as is ("latest" gets the same digest as the version tag),
+          # retrying transient registry errors, and failing the job if they persist
           for image in ${IMAGES}; do
-            if ! docker buildx imagetools inspect "${DOCKERHUB_REGISTRY}/${image}:${LATEST_TAG}" >/dev/null 2>&1; then
-              echo "::warning::${image}:${LATEST_TAG} not found on Docker Hub, latest left unchanged"
-              exit 0
-            fi
-          done
-          # Copy the manifest as is: "latest" gets the same digest as the version tag
-          for image in ${IMAGES}; do
-            docker buildx imagetools create --prefer-index=false \
-              -t "${DOCKERHUB_REGISTRY}/${image}:latest" \
-              "${DOCKERHUB_REGISTRY}/${image}:${LATEST_TAG}"
+            for attempt in 1 2 3; do
+              if docker buildx imagetools create --prefer-index=false \
+                  -t "${DOCKERHUB_REGISTRY}/${image}:latest" \
+                  "${DOCKERHUB_REGISTRY}/${image}:${RELEASE_TAG}"; then
+                break
+              fi
+              if [ "${attempt}" = 3 ]; then
+                echo "::error::could not tag ${image}:${RELEASE_TAG} as latest"
+                exit 1
+              fi
+              sleep $((attempt * 15))
+            done
           done
