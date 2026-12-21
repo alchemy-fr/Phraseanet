@@ -123,11 +123,17 @@ class UploadController extends Controller
             throw new AccessDeniedHttpException('Invalid prodUpload token');
         }
 
-        if (null === $request->files->get('files')) {
+        $files = $request->files->get('files');
+
+        if (null === $files) {
             throw new BadRequestHttpException('Missing file parameter');
         }
 
-        if (count($request->files->get('files')) > 1) {
+        if (!is_array($files)) {
+            $files = [$files];
+        }
+
+        if (count($files) > 1) {
             throw new BadRequestHttpException('Upload is limited to 1 file per request');
         }
 
@@ -142,7 +148,7 @@ class UploadController extends Controller
         }
 
         /** @var UploadedFile $file */
-        $file = current($request->files->get('files'));
+        $file = current($files);
 
         if (!$file->isValid()) {
             throw new BadRequestHttpException('Uploaded file is invalid');

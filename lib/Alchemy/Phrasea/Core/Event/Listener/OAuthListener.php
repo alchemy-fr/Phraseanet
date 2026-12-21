@@ -76,7 +76,12 @@ class OAuthListener
         $oAuth2Account = $token->getAccount();
         // Sets the Api Version
         
+        // _controller is a Closure when the router answers with a redirect
+        // (e.g. missing trailing slash): fall back to the account's version.
         $CalledController = $request->attributes->get('_controller');
+        if (!is_string($CalledController)) {
+            $CalledController = '';
+        }
         if (mb_strpos($CalledController, 'controller.api.v1') !== FALSE) {
             $request->attributes->set('api_version', V1::VERSION);
         } elseif(mb_strpos($CalledController, 'controller.api.v2') !== FALSE) {
