@@ -24,9 +24,8 @@ on:
         type: boolean
         default: true
 
-concurrency:
-  group: e2e-${{ github.ref_name }}
-  cancel-in-progress: true
+# No concurrency group: each run starts its own stack on its own runner, so several runs
+# (e.g. one per browser) can run on the same branch at the same time.
 
 permissions:
   contents: read
