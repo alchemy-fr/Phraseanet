@@ -182,6 +182,14 @@ class V3 extends Api implements ControllerProviderInterface, ServiceProviderInte
 
         $controllers->get('/databoxes/subdefs/', 'controller.api.v3:getDataboxSubdefsAction');
 
+        /**
+         * @uses V3Controller::getDataboxThesaurusAction()
+         * @uses V1Controller::ensureAccessToDatabox()
+         */
+        $controllers->get('/databoxes/{databox_id}/thesaurus/', 'controller.api.v3:getDataboxThesaurusAction')
+            ->before('controller.api.v1:ensureAccessToDatabox')
+            ->assert('databox_id', '\d+');
+
         return $controllers;
     }
 

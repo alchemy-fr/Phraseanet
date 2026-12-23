@@ -224,6 +224,21 @@ describe('§6.3 Développeurs et §6.4 API', () => {
     api('GET', '/api/v3/databoxes/subdefs/').its('status').should('eq', 200);
   });
 
+  it('API v3 : thesaurus brut (xml) d’une databox', () => {
+    api('GET', '/api/v1/databoxes/list/').then((r) => {
+      const id = Object.values(r.body.response.databoxes)[0].databox_id;
+      api('GET', `/api/v3/databoxes/${id}/thesaurus/`).then((t) => {
+        // 404 si la databox n'a pas (encore) de thesaurus
+        expect(t.status).to.be.oneOf([200, 404]);
+        if (t.status === 200) {
+          expect(t.headers['content-type']).to.match(/xml/);
+          expect(t.body).to.match(/<thesaurus[\s>]/);
+        }
+      });
+      api('GET', '/api/v3/databoxes/999999/thesaurus/').its('status').should('eq', 404);
+    });
+  });
+
   it('OAuth2 : le jeton peut aussi se passer en paramètre oauth_token', () => {
     cy.request({ url: `/api/v1/me/?oauth_token=${token}`, headers: { Accept: 'application/json' } }).its('status').should('eq', 200);
   });

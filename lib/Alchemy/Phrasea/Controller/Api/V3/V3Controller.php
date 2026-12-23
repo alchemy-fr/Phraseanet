@@ -5,6 +5,7 @@ namespace Alchemy\Phrasea\Controller\Api\V3;
 use Alchemy\Phrasea\Controller\Api\Result;
 use Alchemy\Phrasea\Controller\Controller;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class V3Controller extends Controller
 {
@@ -24,6 +25,26 @@ class V3Controller extends Controller
         }
 
         return Result::create($request, $ret)->createResponse();
+    }
+
+    /**
+     * Publish the raw xml content of the thesaurus of a databox
+     *
+     * @param Request $request
+     * @param int $databox_id
+     * @return Response
+     */
+    public function getDataboxThesaurusAction(Request $request, $databox_id)
+    {
+        $thesaurus = $this->findDataboxById($databox_id)->get_thesaurus();
+
+        if (empty($thesaurus)) {
+            return Result::createError($request, 404, 'No thesaurus found for this databox')->createResponse();
+        }
+
+        return new Response($thesaurus, 200, [
+            'Content-Type' => 'text/xml; charset=UTF-8',
+        ]);
     }
 
     /**
